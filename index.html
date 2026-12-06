@@ -713,8 +713,8 @@ const STAR_PAD = 30;                                               // forgiving 
 const starHintEl = document.getElementById("starhint"), starSecretEl = document.getElementById("starsecret");
 const starCountEl = document.getElementById("starcount");
 const ccD = document.getElementById("ccd"), ccH = document.getElementById("cch"), ccM = document.getElementById("ccm"), ccS = document.getElementById("ccs");
-// 29 September 2026, 18:43 Africa/Cairo = 15:43 UTC (Egypt is on EEST, UTC+3, on that date)
-const CC_START = Date.UTC(2026, 8, 29, 15, 43, 0);
+// 23 November 2025, 00:00 Africa/Cairo = 22:00 UTC on 22 November (Egypt is on EET, UTC+2, in November)
+const CC_START = Date.UTC(2025, 10, 22, 22, 0, 0);
 let ccTick = null;
 function ccFill() {
   const s = Math.max(0, Math.floor((Date.now() - CC_START) / 1000));
