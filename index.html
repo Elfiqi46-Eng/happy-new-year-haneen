@@ -57,21 +57,6 @@
   #starledger b { font: 600 13px/1 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif; color: rgba(255,230,186,.9); letter-spacing: .3px; }
   #bmsg { display: none; white-space: pre-line; text-align: center; direction: rtl; font: 13px/1.5 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif; letter-spacing: 0;
     color: rgba(255,205,215,.96); text-shadow: 0 0 8px rgba(255,120,150,.5); }
-  #mus { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: 34px; height: 34px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; opacity: 0; pointer-events: none;
-    transition: opacity .8s ease, background .2s ease, border-color .2s ease; border: 1px solid rgba(255,200,120,.42); background: rgba(10,12,22,.55);
-    color: rgba(255,214,150,.85); font: 12px/1 Menlo, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: .5px;
-    box-shadow: 0 0 10px rgba(255,170,90,.16); -webkit-tap-highlight-color: transparent; }
-  #mus.on { opacity: 1; pointer-events: auto; }
-  #mus.open { background: rgba(18,20,32,.88); border-color: rgba(255,200,120,.7); }
-  #muslist { position: fixed; right: 10px; bottom: calc(54px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; flex-direction: column; gap: 3px;
-    padding: 6px; border-radius: 12px; border: 1px solid rgba(255,200,120,.4); background: rgba(8,10,18,.92); box-shadow: 0 0 16px rgba(255,170,90,.2);
-    opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity .22s ease, transform .22s ease; }
-  #muslist.open { opacity: 1; pointer-events: auto; transform: none; }
-  #muslist button { min-width: 64px; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; text-align: left;
-    font: 12px/1.1 Menlo, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: .5px; color: rgba(255,214,150,.66); -webkit-tap-highlight-color: transparent; }
-  #muslist button.cur { color: #ffd89a; background: rgba(255,190,120,.13); }
-  body.land #mus { right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
   @keyframes glow { 0%,100% { box-shadow: 0 0 10px rgba(255,170,90,.18), inset 0 0 14px rgba(255,170,90,.05); } 50% { box-shadow: 0 0 20px rgba(255,170,90,.4), inset 0 0 22px rgba(255,170,90,.12); } }
   @keyframes shake { 0%,100% { transform: translateX(0); } 15% { transform: translateX(-9px); } 30% { transform: translateX(9px); } 45% { transform: translateX(-6px); } 60% { transform: translateX(6px); } 75% { transform: translateX(-3px); } 90% { transform: translateX(3px); } }
   @keyframes flash { 0% { box-shadow: 0 0 6px rgba(255,220,150,.3); } 25% { box-shadow: 0 0 46px rgba(255,220,150,.95), inset 0 0 30px rgba(255,220,150,.5); } 100% { box-shadow: 0 0 14px rgba(255,170,90,.22), inset 0 0 18px rgba(255,170,90,.07); } }
@@ -100,10 +85,7 @@
 </div>
 <div id="stayline"></div>
 <div id="starledger" dir="rtl" lang="ar"><span class="sg">✦</span><span class="sl">نجومك</span><b id="starnum">٠</b></div>
-<audio id="bg" src="bg-sound.mp3" loop preload="auto" playsinline style="position:fixed;left:-4px;bottom:-4px;width:1px;height:1px;opacity:0"></audio>
-<audio id="bg2" loop preload="none" playsinline style="position:fixed;left:-4px;bottom:-4px;width:1px;height:1px;opacity:0"></audio>
-<button id="mus" aria-label="Music">&#9834;1</button>
-<div id="muslist" role="menu"><button data-i="0">&#9834; 1</button><button data-i="1">&#9834; 2</button><button data-i="2">&#9834; 3</button><button data-i="3">&#9834; 4</button></div>
+<audio id="bg" src="haneen-song.mp3" loop preload="auto" playsinline style="position:fixed;left:-4px;bottom:-4px;width:1px;height:1px;opacity:0"></audio>
 <script>
 "use strict";
 /* ASCII Christmas tree: a rotating 3D point cloud drawn as coloured glyphs.
@@ -239,21 +221,13 @@ const CR = Float32Array.from(P.r), CG = Float32Array.from(P.g), CB = Float32Arra
 // ---------- starfield ----------
 const stars = [];
 { const r = rng32(3); for (let i = 0; i < 330; i++) stars.push({ u: r(), v: r(), ph: r() * TAU, big: r() < 0.35 }); }
-// ---------- a sky that grows: one new star on every visit after the first, at most one a day, up to 30 ----------
-const GROW_KEY = "haneen-2027-stars", GROW_MAX = 100;
+// ---------- a sky that grows: one star for every day since 23 Nov 2025 ----------
+const GROW_MAX = 1000;                                   // the sky can hold the whole count
+const STAR_START = Date.UTC(2025, 10, 23);               // day one: 23 November 2025, her clock
 let growN = 0;
 {
-  const d = new Date(), today = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-  try {
-    let rec = null;
-    try { const raw = localStorage.getItem(GROW_KEY); rec = raw ? JSON.parse(raw) : null; } catch (e) { rec = null; }
-    if (!rec || typeof rec.n !== "number" || !isFinite(rec.n)) {          // first visit, or cleared storage: start over, add nothing today
-      growN = 0; localStorage.setItem(GROW_KEY, JSON.stringify({ n: 0, day: today }));
-    } else {
-      growN = Math.max(0, Math.min(GROW_MAX, Math.floor(rec.n)));
-      if (rec.day !== today && growN < GROW_MAX) { growN++; localStorage.setItem(GROW_KEY, JSON.stringify({ n: growN, day: today })); }
-    }
-  } catch (e) { growN = 0; }                                             // storage blocked: the page still works, it just does not grow
+  const d = new Date(), today = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  growN = Math.max(0, Math.min(GROW_MAX, Math.floor((today - STAR_START) / 86400000) + 1));
 }
 // ---------- the star ledger: the count she can read is exactly the number of stars the sky draws, cap included ----------
 const AR_DIGITS = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
@@ -553,12 +527,12 @@ function drawBoom() {
 }
 // ---------- her name as a constellation, before the tree builds ----------
 const CONST_LETTERS = [
-  [[0,100],[0,0],[50,62],[100,0],[100,100]],                       // M
-  [[142,100],[142,46],[154,32],[176,32],[188,46],[188,100]], [[142,72],[188,72]],   // a
-  [[218,32],[244,74]], [[268,32],[218,112]],                        // y
-  [[318,44],[330,34],[358,34],[370,44],[370,96],[358,106],[330,106],[318,96],[318,44]],  // o
-  [[398,32],[424,74]], [[448,32],[398,112]],                        // y
-  [[478,100],[478,46],[490,32],[512,32],[524,46],[524,100]], [[478,72],[524,72]]    // a
+  [[0,100],[0,32]], [[100,100],[100,32]], [[0,66],[100,66]],                        // H
+  [[142,100],[142,46],[154,32],[176,32],[188,46],[188,100]], [[142,72],[188,72]],    // a
+  [[218,100],[218,46],[230,32],[252,32],[264,46],[264,100]],                        // n
+  [[318,64],[370,64]], [[370,64],[370,46],[358,32],[336,32],[318,46],[318,86],[336,104],[360,104]],  // e
+  [[398,64],[450,64]], [[450,64],[450,46],[438,32],[416,32],[398,46],[398,86],[416,104],[440,104]],  // e
+  [[478,100],[478,46],[490,32],[512,32],[524,46],[524,100]]                         // n
 ];
 function drawConstellation(tt) {
   const a0 = clamp((tt - 0.4) / 1.0, 0, 1), a1 = clamp((tt - 3.6) / 1.6, 0, 1);
@@ -1008,23 +982,13 @@ const BG_SOUND = {
   volume: 0.6,        // 0..1, how loud the background sound plays
   withMusic: false    // false = the mp3 is the only sound (what he chose) | true = the generated song plays over it again
 };
-// four songs, one of them playing at a time: two audio elements take turns so a switch can cross-fade with no silence
+// one track, looping: it starts on her first tap and runs under the whole scene
 // each song carries its own trim so the four sit at the same loudness when she switches; 0.6 stays the master
 // the four files are already levelled to the same loudness, so every trim is 1.00; the table stays here as the tuning knob
-const SONGS = [{ src: "bg-sound.mp3", gain: 1.00 }, { src: "song-2.mp3", gain: 1.00 }, { src: "song-3.mp3", gain: 1.00 }, { src: "song-4.mp3", gain: 1.00 }];
-const SONG_KEY = "haneen_song";
-const bgEl = document.getElementById("bg"), bgEl2 = document.getElementById("bg2");
-const musEl = document.getElementById("mus"), musList = document.getElementById("muslist");
-let songIdx = 0, curEl = bgEl, altEl = bgEl2, bgStarted = false, fadeRaf = 0, fadeFrom = null;
-// iOS ignores the volume property entirely (it reads back 1), so a cross-fade there would play both songs at once: cut instead
-let volCtl = (() => { try { bgEl.volume = 0.5; const ok = Math.abs(bgEl.volume - 0.5) < 0.01; bgEl.volume = BG_SOUND.volume; return ok; } catch (e) { return false; } })();
-try { const saved = parseInt(localStorage.getItem(SONG_KEY), 10); if (saved >= 0 && saved < SONGS.length) songIdx = saved; } catch (e) {}
-curEl.src = SONGS[songIdx].src; curEl.__gain = SONGS[songIdx].gain; curEl.volume = Math.min(1, BG_SOUND.volume * curEl.__gain); altEl.volume = 0; altEl.__gain = 1;
-function markSong() {
-  [...musList.children].forEach((b, i) => b.classList.toggle("cur", i === songIdx));
-  musEl.textContent = "\u266a" + (songIdx + 1);
-}
-markSong();
+const SONG_SRC = "haneen-song.mp3";
+const bgEl = document.getElementById("bg");
+let curEl = bgEl, bgStarted = false;
+curEl.src = SONG_SRC; curEl.loop = true; curEl.volume = Math.min(1, BG_SOUND.volume);
 function startBg() {
   if (bgStarted || !curEl.getAttribute("src")) return;
   const pr = curEl.play();
@@ -1033,38 +997,6 @@ function startBg() {
 }
 bgEl.addEventListener("playing", () => { bgStarted = true; });
 bgEl.addEventListener("error", () => { bgStarted = false; });
-function switchSong(i) {
-  if (i === songIdx || i < 0 || i >= SONGS.length) return;
-  const from = curEl, to = altEl, gFrom = from.__gain || 1, gTo = SONGS[i].gain;
-  cancelAnimationFrame(fadeRaf);
-  if (fadeFrom) fadeFrom.volume = BG_SOUND.volume * (fadeFrom.__gain || 1);   // a switch inside a switch settles the older one
-  fadeFrom = from;
-  to.pause(); to.src = SONGS[i].src; to.__gain = gTo; to.loop = true; to.volume = volCtl ? 0 : 1;
-  try { to.currentTime = 0; } catch (e) {}
-  const pr = to.play();
-  if (pr && pr.catch) pr.catch(() => {});
-  if (!volCtl) {                                                    // no volume control on this device: one clean cut, never two songs at once
-    from.pause(); try { from.currentTime = 0; } catch (err) {}
-    curEl = to; altEl = from; fadeFrom = null;
-    songIdx = i; markSong(); bgStarted = true;
-    try { localStorage.setItem(SONG_KEY, String(i)); } catch (e) {}
-    return;
-  }
-  const t0 = performance.now(), D = 420;
-  (function step(now) {
-    const u = Math.min(1, (now - t0) / D), e = u * u * (3 - 2 * u);   // smoothstep, so neither side jumps
-    from.volume = Math.min(1, BG_SOUND.volume * gFrom * (1 - e)); to.volume = Math.min(1, BG_SOUND.volume * gTo * e);
-    if (u < 1) fadeRaf = requestAnimationFrame(step);
-    else { from.pause(); try { from.currentTime = 0; } catch (err) {} curEl = to; altEl = from; fadeFrom = null; }
-  })(t0);
-  songIdx = i; markSong();
-  try { localStorage.setItem(SONG_KEY, String(i)); } catch (e) {}
-  bgStarted = true;
-}
-function openList(on) { musList.classList.toggle("open", on); musEl.classList.toggle("open", on); }
-musEl.addEventListener("click", e => { e.stopPropagation(); openList(!musList.classList.contains("open")); });
-musList.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (!b) return; switchSong(+b.dataset.i); openList(false); });
-document.addEventListener("pointerdown", e => { if (!(e.target && e.target.closest && e.target.closest("#mus, #muslist"))) openList(false); }, true);
 // the soft bloom the lights and hearts used to take from the song's chord changes now follows the mp3's clock
 function pulse() {
   if (BG_SOUND.withMusic) return Music.pulse;
@@ -1089,13 +1021,11 @@ else {
     try { askMotion(); } catch (e) {}                                  // iPhone asks here, inside her tap
     if (BG_SOUND.withMusic) Music.start();
     startEl.classList.add("fade"); setTimeout(() => { startEl.style.display = "none"; }, 1300);
-    musEl.classList.add("on");
     setTimeout(() => { if (growN > 0) ledgerEl.style.opacity = 1; }, 2400);
   }
   startEl.addEventListener("click", begin); startEl.addEventListener("touchend", begin);
   addEventListener("pointerdown", e => {
     if (!started) return;
-    if (e.target && e.target.closest && e.target.closest("#mus, #muslist")) return;   // the music control is not a tap on the scene
     const onBox = !!(e.target && e.target.closest && e.target.closest("#box"));
     if (onBox) { boxTap(); return; }           // touching the box: shake and say not yet (before midnight)
     lastTouch = performance.now();                             // any touch at all stops the breathing at once
