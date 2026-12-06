@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>stay with me in 2027</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05060a; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #start { position: fixed; inset: 0; z-index: 10; background: #000; display: flex; align-items: center; justify-content: center; transition: opacity 1.2s ease; cursor: pointer; }
+  #start.fade { opacity: 0; pointer-events: none; }
+  #start span { font: 18px "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif; color: rgba(255,214,150,.85); animation: pulse 2.6s ease-in-out infinite; }
+  #box { position: fixed; left: 7%; right: 7%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 6px 12px; opacity: 0; pointer-events: none; border: 1px solid rgba(255,200,120,.55); border-radius: 14px; background: rgba(10,12,22,.74); cursor: pointer;
+    box-shadow: 0 0 14px rgba(255,170,90,.22), inset 0 0 18px rgba(255,170,90,.07); -webkit-tap-highlight-color: transparent; }
+  #box.locked { animation: glow 3.2s ease-in-out infinite; }
+  #box.shake { animation: shake .5s; }
+  #box.flash { animation: flash 1.6s ease-out; }
+  body.land #box.msg { max-height: 46vh; }
+  #box.msg { top: auto !important; bottom: var(--msg-bottom, 110px); height: auto !important; max-height: 62vh;
+    background: #080a12; }
+  #lock svg { width: 26px; height: 26px; display: block; overflow: visible; }
+  #shackle { transform-origin: 16px 11px; transition: transform .9s cubic-bezier(.3,1.4,.5,1); }
+  #lock.open #shackle { transform: translateY(-1.5px) rotate(-38deg); }
+  #cd { font: bold 15px Menlo, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: 1px; white-space: nowrap; }
+  #sub { font: 11px Menlo, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: 1.5px; color: rgba(255,214,150,.72); }
+  #lock, #cd, #sub { transition: opacity .6s ease; }
+  .gone { display: none; }
+  #lock.fade, #cd.fade, #sub.fade { opacity: 0; }
+  #starhint, #starsecret { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: 82%; box-sizing: border-box;
+    text-align: center; direction: rtl; pointer-events: none; opacity: 0; padding: 8px 14px; border-radius: 12px;
+    border: 1px solid rgba(255,200,120,.45); background: rgba(8,10,18,.9); box-shadow: 0 0 16px rgba(255,170,90,.22);
+    transition: opacity .5s ease; font: 13px/1.5 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif;
+    color: rgba(255,214,150,.95); text-shadow: 0 0 10px rgba(255,150,60,.55); }
+  #starhint { top: 30%; }
+  #starsecret { top: 44%; color: rgba(255,205,215,.97); text-shadow: 0 0 12px rgba(255,120,150,.6); font-size: 15px; }
+  #starcount { position: fixed; left: 50%; top: 38%; transform: translateX(-50%); width: max-content; max-width: 88%; box-sizing: border-box;
+    text-align: center; direction: rtl; pointer-events: none; opacity: 0; padding: 10px 16px 9px; border-radius: 12px;
+    border: 1px solid rgba(255,200,120,.45); background: rgba(8,10,18,.9); box-shadow: 0 0 16px rgba(255,170,90,.22);
+    transition: opacity .5s ease; color: rgba(255,214,150,.95); text-shadow: 0 0 10px rgba(255,150,60,.55); }
+  #ccwrap { display: flex; gap: 12px; justify-content: center; align-items: flex-end; }
+  #ccwrap .cc { display: flex; flex-direction: column; align-items: center; min-width: 42px; }
+  #ccwrap b { font: bold 20px/1.15 Menlo, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: .5px; color: #ffd89a; }
+  #ccwrap i { font: 10px/1.4 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif; font-style: normal; color: rgba(255,214,150,.72); }
+  #ccline { margin-top: 7px; font: 14px/1.5 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif; color: rgba(255,205,215,.97); text-shadow: 0 0 12px rgba(255,120,150,.6); }
+  #stayline { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); width: max-content; max-width: 82%; box-sizing: border-box;
+    text-align: center; direction: rtl; pointer-events: none; opacity: 0; padding: 8px 14px; border-radius: 12px;
+    border: 1px solid rgba(255,200,120,.45); background: rgba(8,10,18,.9); box-shadow: 0 0 16px rgba(255,170,90,.22);
+    transition: opacity .8s ease; font: 14px/1.5 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif;
+    color: rgba(255,214,150,.95); text-shadow: 0 0 10px rgba(255,150,60,.55); }
+  #starledger { position: fixed; left: 12px; top: calc(10px + env(safe-area-inset-top, 0px)); display: inline-flex; align-items: baseline; gap: 4px;
+    direction: rtl; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; white-space: nowrap;
+    font: 11px/1 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif;
+    color: rgba(255,214,150,.62); text-shadow: 0 0 8px rgba(255,150,60,.38); }
+  #starledger .sg { font-size: 9px; color: rgba(255,214,150,.45); }
+  #starledger .sl { font-size: 10px; color: rgba(255,214,150,.64); }
+  #starledger b { font: 600 13px/1 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif; color: rgba(255,230,186,.9); letter-spacing: .3px; }
+  #bmsg { display: none; white-space: pre-line; text-align: center; direction: rtl; font: 13px/1.5 "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif; letter-spacing: 0;
+    color: rgba(255,205,215,.96); text-shadow: 0 0 8px rgba(255,120,150,.5); }
+  #mus { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; opacity: 0; pointer-events: none;
+    transition: opacity .8s ease, background .2s ease, border-color .2s ease; border: 1px solid rgba(255,200,120,.42); background: rgba(10,12,22,.55);
+    color: rgba(255,214,150,.85); font: 12px/1 Menlo, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: .5px;
+    box-shadow: 0 0 10px rgba(255,170,90,.16); -webkit-tap-highlight-color: transparent; }
+  #mus.on { opacity: 1; pointer-events: auto; }
+  #mus.open { background: rgba(18,20,32,.88); border-color: rgba(255,200,120,.7); }
+  #muslist { position: fixed; right: 10px; bottom: calc(54px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; flex-direction: column; gap: 3px;
+    padding: 6px; border-radius: 12px; border: 1px solid rgba(255,200,120,.4); background: rgba(8,10,18,.92); box-shadow: 0 0 16px rgba(255,170,90,.2);
+    opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity .22s ease, transform .22s ease; }
+  #muslist.open { opacity: 1; pointer-events: auto; transform: none; }
+  #muslist button { min-width: 64px; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; text-align: left;
+    font: 12px/1.1 Menlo, Consolas, "DejaVu Sans Mono", monospace; letter-spacing: .5px; color: rgba(255,214,150,.66); -webkit-tap-highlight-color: transparent; }
+  #muslist button.cur { color: #ffd89a; background: rgba(255,190,120,.13); }
+  body.land #mus { right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  @keyframes glow { 0%,100% { box-shadow: 0 0 10px rgba(255,170,90,.18), inset 0 0 14px rgba(255,170,90,.05); } 50% { box-shadow: 0 0 20px rgba(255,170,90,.4), inset 0 0 22px rgba(255,170,90,.12); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 15% { transform: translateX(-9px); } 30% { transform: translateX(9px); } 45% { transform: translateX(-6px); } 60% { transform: translateX(6px); } 75% { transform: translateX(-3px); } 90% { transform: translateX(3px); } }
+  @keyframes flash { 0% { box-shadow: 0 0 6px rgba(255,220,150,.3); } 25% { box-shadow: 0 0 46px rgba(255,220,150,.95), inset 0 0 30px rgba(255,220,150,.5); } 100% { box-shadow: 0 0 14px rgba(255,170,90,.22), inset 0 0 18px rgba(255,170,90,.07); } }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: .85; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="box" class="locked">
+  <div id="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#ffc766" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="shackle" d="M8 11V7.5a4 4 0 0 1 8 0V11"/><rect x="5" y="11" width="14" height="10" rx="2.5" fill="rgba(255,199,102,.18)"/><circle cx="12" cy="16" r="1.2" fill="#ffc766"/></svg></div>
+  <div id="cd"></div>
+  <div id="sub">locked until 1 Jan 2027</div>
+  <div id="bmsg" lang="ar"></div>
+</div>
+<div id="start" dir="rtl" lang="ar"><span>المسي الشاشة</span></div>
+<div id="starhint"></div>
+<div id="starsecret"></div>
+<div id="starcount">
+  <div id="ccwrap">
+    <div class="cc"><b id="ccd">0</b><i>يوم</i></div>
+    <div class="cc"><b id="cch">00</b><i>ساعة</i></div>
+    <div class="cc"><b id="ccm">00</b><i>دقيقة</i></div>
+    <div class="cc"><b id="ccs">00</b><i>ثانية</i></div>
+  </div>
+  <div id="ccline">ربنا يديمك في حياتي</div>
+</div>
+<div id="stayline"></div>
+<div id="starledger" dir="rtl" lang="ar"><span class="sg">✦</span><span class="sl">نجومك</span><b id="starnum">٠</b></div>
+<audio id="bg" src="bg-sound.mp3" loop preload="auto" playsinline style="position:fixed;left:-4px;bottom:-4px;width:1px;height:1px;opacity:0"></audio>
+<audio id="bg2" loop preload="none" playsinline style="position:fixed;left:-4px;bottom:-4px;width:1px;height:1px;opacity:0"></audio>
+<button id="mus" aria-label="Music">&#9834;1</button>
+<div id="muslist" role="menu"><button data-i="0">&#9834; 1</button><button data-i="1">&#9834; 2</button><button data-i="2">&#9834; 3</button><button data-i="3">&#9834; 4</button></div>
+<script>
+"use strict";
+/* ASCII Christmas tree: a rotating 3D point cloud drawn as coloured glyphs.
+   Keys: Space pause | R restart.  Add ?t=12 to the URL to freeze at 12 seconds. */
+
+// ---------- settings (edit these) ----------
+const TOP_LINE1 = "stay with me";
+const TOP_LINE2 = "in 2027";
+const NOW0 = new Date();
+const STAY_TEXT = "لسه هنا؟ 😂";
+const NAME_LINE = "I love you Haneen";
+const ORBIT_TEXT = "Haneen";
+const CREDIT = "Made by ENG-Yusuf Fiqi";
+const SEALED = "sMS3473E9LgQ6pSwzLfhvOcN6p3qkLDNtsxFtoDqheuzsMu34bzk9b4Q67+x5LfjRben67jrski4673CTvWL6IPu6bnEvOZO9Lroke7uuclFvOv1muiB7uC52UW86/S0EOqNseu21EW2nuqY6p9Ga7fjvO/1gem4F7DCt+S92PS2EOqbsee2zbztDeux671IuO284U71n+iV78S5x73pTvS66bbu4EG2173X9LbomO7rQbbCvOr1nem07uK5yUW85PS66bfv5EG2wrzv9Zjpse/ZuORFvcv0tBDrtrHrTr3ItoIS6Jru4rnDvc23rhLoke7rucS91E70t+m0F7DCt+9FtoDql+qbsMhkRb3G9Z/omu7rQbfvRbaA67bqnbHrTpX6xa0=";   // the letter, lightly obfuscated (not real security)
+const SEAL_KEY = "haneen-2027";
+const COUNTDOWN_TARGET = Date.UTC(2026, 11, 31, 22, 0, 0);   // 1 Jan 2027 00:00 Cairo (UTC+2 in winter)
+const GLYPHS = "xX%&WM#$@O8*+=SKZ";
+const T_GROW = 5.0, T_BALLS = [4, 7.5], T_LIGHTS = [4.6, 9.9], T_STAR = 10.0, T_MSG = 10.0;   // tree builds over ~10s from the first touch; star + text land on the 3rd chord change
+const ROT_SPEED = 17.85;           // degrees per second
+const Y0 = -1, Y1 = 1;             // tree bottom / top (world units)
+const ROWS_REF = 76;               // reference grid height in rows
+const RED = [.95, .15, .15], GOLD = [1, .78, .22], BLUE = [.2, .35, .95];
+const D_RED = [.42, .06, .08], D_GOLD = [.40, .26, .04], D_GREEN = [.06, .30, .14], D_WARM = [.42, .22, .05];   // day-mode banner tints
+const GREEN_BOX = [.15, .7, .3], WHITE = [1, 1, 1], WARM = [1, .85, .45];
+const PINK = [1, .52, .74], PALE = [.88, .90, .95];
+
+// ---------- helpers ----------
+const TAU = Math.PI * 2;
+function rng32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rnd = rng32(7);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const envelope = y => 0.66 * Math.pow(clamp((1 - (y - Y0) / (Y1 - Y0)), 0, 1), 0.95) + 0.02;
+function normal() { return Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(TAU * rnd()); }
+function fibSphere(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const k = i + 0.5, phi = Math.acos(1 - 2 * k / n), th = Math.PI * (1 + Math.sqrt(5)) * k;
+    out.push([Math.cos(th) * Math.sin(phi), Math.cos(phi), Math.sin(th) * Math.sin(phi)]);
+  }
+  return out;
+}
+
+// ---------- build the point cloud ----------
+const NEEDLE = 0, BALL = 1, LIGHT = 2, TRUNK = 3, STAR = 4, GARLAND = 7, PLINTH = 8;
+const P = { x: [], y: [], z: [], r: [], g: [], b: [], kind: [], t0: [], ph: [], base: [], cx: [], cy: [], cz: [], glyph: [] };
+function add(x, y, z, col, kind, t0, o) {
+  o = o || {};
+  P.x.push(x); P.y.push(y); P.z.push(z);
+  P.r.push(col[0]); P.g.push(col[1]); P.b.push(col[2]);
+  P.kind.push(kind); P.t0.push(t0); P.ph.push(o.ph || 0); P.base.push(o.base === undefined ? 1 : o.base);
+  const c = o.c || [0, 0, 0]; P.cx.push(c[0]); P.cy.push(c[1]); P.cz.push(c[2]);
+  P.glyph.push(Math.floor(rnd() * GLYPHS.length));
+}
+const TIERS = 6;                                    // stepped skirts, like the reference
+function treeR(y) {                                 // tiered cone: widest at each tier's foot, narrow at its top
+  const u = clamp((y - Y0) / (Y1 - Y0), 0, 1);
+  const cone = 0.72 * (1 - u) + 0.012;
+  const f = u * TIERS, k = f - Math.floor(f);
+  return cone * (1 - 0.26 * Math.pow(k, 0.75));
+}
+function build() {
+  // ---- the body: a dense tiered cone of characters, bright green, with a dark core behind it
+  for (let i = 0; i < 34000; i++) {
+    const u = Math.pow(rnd(), 0.78);                        // more of it low, where the tree is wide
+    const y = Y0 + 0.015 + (Y1 - Y0 - 0.05) * u;
+    const R = treeR(y), shell = Math.pow(rnd(), 0.32);       // biased hard outward, so the rim stays crisp and solid
+    const a = rnd() * TAU, rr = R * shell;
+    let col;
+    if (rnd() < 0.045) col = WHITE;                          // frost on the needles
+    else if (shell > 0.84) col = [0.16 + 0.10 * rnd(), 0.62 + 0.34 * rnd(), 0.24 + 0.16 * rnd()];
+    else col = [0.07 + 0.09 * rnd(), 0.38 + 0.32 * rnd(), 0.13 + 0.13 * rnd()];
+    { const kt = (u * TIERS) % 1; if (kt > 0.80) { const f = 0.52; col = [col[0] * f, col[1] * f, col[2] * f]; } }
+    add(Math.cos(a) * rr, y + normal() * 0.008, Math.sin(a) * rr, col, NEEDLE, (y - Y0) / (Y1 - Y0) * T_GROW, { base: 0.55 + 0.45 * shell });
+  }
+  for (let tier = 0; tier < TIERS; tier++) {                 // a bright hem along the foot of every tier
+    const u0 = tier / TIERS;
+    for (let i = 0; i < 3100; i++) {
+      const uu = clamp(u0 + Math.pow(rnd(), 2.2) * 0.09, 0, 1);
+      const y = Y0 + (Y1 - Y0) * uu, R = treeR(y), a = rnd() * TAU;
+      const rr = R * (0.50 + 0.50 * Math.pow(rnd(), 0.4));
+      add(Math.cos(a) * rr, y, Math.sin(a) * rr, [0.20 + 0.14 * rnd(), 0.70 + 0.28 * rnd(), 0.28 + 0.18 * rnd()], NEEDLE, uu * T_GROW, { base: 0.95 });
+    }
+  }
+  for (let k = 0; k < 5200; k++) {                           // dark inner cone so nothing shows through
+    const u = rnd(), y = Y0 + 0.02 + (Y1 - Y0 - 0.10) * u, phi = rnd() * TAU, r = treeR(y) * 0.62 * Math.sqrt(rnd());
+    add(Math.cos(phi) * r, y, Math.sin(phi) * r, [0.05, 0.26, 0.11], NEEDLE, (y - Y0) / (Y1 - Y0) * T_GROW, { base: 0.5 });
+  }
+  for (let k = 0; k < 900; k++) {                            // trunk, short enough to sit inside the base
+    const y = Y0 - 0.06 + 0.14 * rnd(), phi = rnd() * TAU;
+    add(Math.cos(phi) * 0.07, y, Math.sin(phi) * 0.07, [0.36, 0.22, 0.11], TRUNK, 0);
+  }
+  for (let k = 0; k < 5200; k++) {                           // the pale oval base the tree stands on
+    const a = rnd() * TAU, r = Math.sqrt(rnd()), X = Math.cos(a) * 1.02 * r, Z = Math.sin(a) * 0.44 * r;
+    add(X, Y0 - 0.04 + Z * 0.42, Z, PALE, PLINTH, 0.15, { base: 0.9 + 0.4 * r });
+  }
+  const sph40 = fibSphere(40);
+  const BCOLS = [RED, GOLD, BLUE, PINK, WHITE, RED, GOLD, BLUE];
+  for (let k = 0; k < 26; k++) {                             // baubles, scattered up the tiers
+    const u = (k + 0.35 + rnd() * 0.3) / 26;
+    const y = Y0 + 0.10 + u * (Y1 - Y0 - 0.34), a = k * 2.39996 + rnd() * 0.5, R = treeR(y);
+    const c = [Math.cos(a) * R, y - 0.02, Math.sin(a) * R], rad = 0.050 + 0.026 * (1 - u);
+    const col = BCOLS[k % BCOLS.length], t0 = T_BALLS[0] + rnd() * (T_BALLS[1] - T_BALLS[0]);
+    for (const p of sph40) add(c[0] + p[0] * rad, c[1] + p[1] * rad, c[2] + p[2] * rad, col, BALL, t0, { c });
+  }
+  { const TURNS = 3.6, sph = fibSphere(26);                  // the red garland, spiralling up the tree
+    for (let j = 0; j < 44; j++) {
+      const u = (j + 0.5) / 44, y = Y0 + 0.10 + u * (Y1 - Y0 - 0.30);
+      const ang = u * TURNS * TAU + 0.6, R = treeR(y) * 1.10;
+      const c = [Math.cos(ang) * R, y, Math.sin(ang) * R], t0 = T_LIGHTS[0] + u * 1.6;
+      for (const p of sph) add(c[0] + p[0] * 0.075, c[1] + p[1] * 0.046, c[2] + p[2] * 0.075, RED, GARLAND, t0, { c });
+    }
+    for (let j = 0; j < 520; j++) {                          // the strand between the rosettes
+      const u = j / 520, y = Y0 + 0.10 + u * (Y1 - Y0 - 0.30);
+      const ang = u * TURNS * TAU + 0.6, R = treeR(y) * 1.10;
+      for (const dz of [-0.026, 0, 0.026]) for (const dr of [0.985, 1.0]) add(Math.cos(ang) * R * dr, y + dz, Math.sin(ang) * R * dr, [1, 0.16, 0.16], GARLAND, T_LIGHTS[0] + u * 1.6);
+    } }
+  const sph10 = fibSphere(10);
+  for (let k = 0; k < 140; k++) {                            // fairy lights
+    const y = Y0 + 0.06 + rnd() * (Y1 - Y0 - 0.26), a = rnd() * TAU, e = treeR(y) * (0.72 + 0.28 * rnd());
+    const c = [Math.cos(a) * e, y, Math.sin(a) * e], col = rnd() < 0.8 ? WARM : [1, 0.05, 0.85];
+    const t0 = T_LIGHTS[0] + rnd() * (T_LIGHTS[1] - T_LIGHTS[0]), ph = rnd() * TAU;
+    for (const p of sph10) add(c[0] + p[0] * 0.03, c[1] + p[1] * 0.03, c[2] + p[2] * 0.03, col, LIGHT, t0, { c, ph });
+  }
+}
+build();
+const N = P.x.length;
+const X = Float32Array.from(P.x), Y = Float32Array.from(P.y), Z = Float32Array.from(P.z);
+const KIND = Uint8Array.from(P.kind), T0 = Float32Array.from(P.t0), PH = Float32Array.from(P.ph), BASE = Float32Array.from(P.base);
+const CX = Float32Array.from(P.cx), CY = Float32Array.from(P.cy), CZ = Float32Array.from(P.cz), GL = Uint8Array.from(P.glyph);
+const CR = Float32Array.from(P.r), CG = Float32Array.from(P.g), CB = Float32Array.from(P.b);
+
+// ---------- starfield ----------
+const stars = [];
+{ const r = rng32(3); for (let i = 0; i < 330; i++) stars.push({ u: r(), v: r(), ph: r() * TAU, big: r() < 0.35 }); }
+// ---------- a sky that grows: one new star on every visit after the first, at most one a day, up to 30 ----------
+const GROW_KEY = "haneen-2027-stars", GROW_MAX = 100;
+let growN = 0;
+{
+  const d = new Date(), today = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  try {
+    let rec = null;
+    try { const raw = localStorage.getItem(GROW_KEY); rec = raw ? JSON.parse(raw) : null; } catch (e) { rec = null; }
+    if (!rec || typeof rec.n !== "number" || !isFinite(rec.n)) {          // first visit, or cleared storage: start over, add nothing today
+      growN = 0; localStorage.setItem(GROW_KEY, JSON.stringify({ n: 0, day: today }));
+    } else {
+      growN = Math.max(0, Math.min(GROW_MAX, Math.floor(rec.n)));
+      if (rec.day !== today && growN < GROW_MAX) { growN++; localStorage.setItem(GROW_KEY, JSON.stringify({ n: growN, day: today })); }
+    }
+  } catch (e) { growN = 0; }                                             // storage blocked: the page still works, it just does not grow
+}
+// ---------- the star ledger: the count she can read is exactly the number of stars the sky draws, cap included ----------
+const AR_DIGITS = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
+const arNum = n => String(n).replace(/[0-9]/g, d => AR_DIGITS[+d]);
+const ledgerEl = document.getElementById("starledger");
+document.getElementById("starnum").textContent = arNum(growN);
+if (growN < 1) ledgerEl.style.display = "none";                     // nothing to count yet: no line on the very first visit
+const grownStars = [];
+{ const r = rng32(97), seen = new Set();                       // no two of her stars ever share a spot, so the drawn count is always the counted number
+  while (grownStars.length < GROW_MAX) { const u = r(), v = r(), k = Math.floor(u * 1000) + "," + Math.floor(v * 1000);
+    if (seen.has(k)) continue; seen.add(k); grownStars.push({ u, v, ph: r() * TAU }); } }
+
+// ---------- shake to make it snow ----------
+const SNOW_LIFE = 4.2, flakes = [];
+let snowStart = -1e9;
+function startSnow() {
+  if (t < snowStart + 1.2) return;                                  // one burst at a time
+  snowStart = t; flakes.length = 0;
+  for (let i = 0; i < 170; i++) flakes.push({ x0: Math.random() * cols, y0: -Math.random() * rows * 0.9, vy: 7 + Math.random() * 9, ph: Math.random() * TAU, g: Math.random() < 0.45 ? "*" : "+" });
+}
+let shakeArm = 0;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return;
+  const jolt = Math.abs(Math.hypot(a.x || 0, a.y || 0, a.z || 0) - 9.81);
+  motionHeat = Math.min(1, motionHeat + 0.45);                              // the phone moving also speeds the shooting star up
+  tiltTX = clamp((a.x || 0) / 9.8, -1, 1); tiltTY = clamp((a.y || 0) / 9.8, -1, 1); tiltSeen = performance.now();
+  if (jolt > 7.5) shakeArm++; else shakeArm = Math.max(0, shakeArm - 1);   // a brisk walk stays under this; a shake clears it twice
+  if (shakeArm >= 2) { shakeArm = 0; startSnow(); }
+}
+function askMotion() {
+  const D = window.DeviceMotionEvent; if (!D) return;
+  if (typeof D.requestPermission === "function") {                  // iPhone: only from a tap, which is the start tap
+    D.requestPermission().then(r => { if (r === "granted") addEventListener("devicemotion", onMotion); }).catch(() => {});
+  } else addEventListener("devicemotion", onMotion);                // Android and desktop: nothing to ask
+}
+
+let stayMs = 0, stayDone = false;
+function showStay() { stayEl.textContent = STAY_TEXT; stayEl.style.opacity = 1; setTimeout(() => { stayEl.style.opacity = 0; }, 7000); }
+setInterval(() => {
+  if (!started || stayDone || document.hidden) return;              // counts only the time the page is actually in front of her
+  stayMs += 1000;
+  if (stayMs >= 60000) { stayDone = true; showStay(); }
+}, 1000);
+
+// ---------- canvas / grid ----------
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W, H, dpr, ch, cw, cols, rows, S, cxPx, cyPx;
+let LAND = false, TXT_X0 = 0, TXT_W = 0;      // sideways: the tree keeps the left, the words keep the right
+let MOONX = 0, MOONY = 0, MOONR = 0;          // the night moon: upper right, clear of the title and the tree
+let bufCh, bufR, bufG, bufB, bufBr, bufZ;
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  // tree size follows the smaller of height / (width scaled for the tree's aspect)
+  LAND = W > H * 1.15;                         // a phone on its side gets its own layout, not a shrunken portrait
+  const fit = LAND ? Math.min(H * 1.19, W * 0.62 * 1.35) : Math.min(H, W * 1.35);   // sideways the whole tree, tip and all, has to fit a short screen
+  ch = Math.max(6, Math.round(fit / ROWS_REF * 10) / 10 * 1.0); cw = ch * 2 / 3;
+  cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
+  S = fit * 25 / ROWS_REF;                     // pixels per world unit
+  cxPx = LAND ? W * 0.26 : W / 2; cyPx = LAND ? H * 0.52 : H * 0.48;
+  MOONX = LAND ? W * 0.90 : W * 0.79; MOONY = LAND ? H * 0.13 : H * 0.165; MOONR = Math.min(W, H) * (LAND ? 0.042 : 0.052);
+  TXT_X0 = LAND ? Math.round(cols * 0.52) : 0;
+  TXT_W = LAND ? Math.round(cols * 0.46) : cols;
+  const n = cols * rows;
+  bufCh = new Uint8Array(n); bufR = new Float32Array(n); bufG = new Float32Array(n); bufB = new Float32Array(n);
+  bufBr = new Float32Array(n); bufZ = new Float32Array(n);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// ---------- frame ----------
+const ALL = " " + GLYPHS + ".+0";
+const gi = c => ALL.indexOf(c);
+function putCell(x, y, c, col, br, z) {
+  if (x < 0 || y < 0 || x >= cols || y >= rows) return;
+  const i = y * cols + x;
+  bufCh[i] = c; bufR[i] = col[0]; bufG[i] = col[1]; bufB[i] = col[2]; bufBr[i] = br; bufZ[i] = z;
+}
+let info = { rot: 0, lights: 0, letters: 0 };
+function frame(t) {
+  bufCh.fill(0); bufZ.fill(1e9);
+  const gTop = Math.round(cyPx / ch + 0.55 * S / ch), gBot = rows - 8;     // ground band
+  for (let y = gTop; y < gBot; y++) for (let x = 0; x < cols; x++) if ((x + y) % 2 === 0)
+    putCell(x, y, gi("."), [.55, .62, .8], 0.18 + 0.05 * Math.sin(t + x * 0.3), 1e8);
+  const dayK = DAY_SKY ? clamp(1 - (t - 3.2) / 1.4, 0, 1) : 1;   // daylight: the plain starfield leaves once the constellation has become the sun
+  if (dayK > 0.02) for (const s of stars) {
+    const x = Math.floor(s.u * cols), y = Math.floor(s.v * (rows - 14 * rows / ROWS_REF));
+    putCell(x, y, gi(s.big ? "+" : "."), DAY_SKY ? [1, .95, .85] : [.9, .93, 1], (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2 + s.ph))) * (s.big ? 1 : 0.8) * (DAY_SKY ? 0.35 * dayK : 1), 1e8);
+  }
+  {                                                                     // shaken: snow falls through the whole page for a few seconds
+    const se = t - snowStart;
+    if (se >= 0 && se < SNOW_LIFE) for (const f of flakes) {
+      const y = f.y0 + f.vy * se, x = f.x0 + Math.sin(se * 1.6 + f.ph) * 2.2;
+      if (y < -1.5 || y > rows) continue;
+      const a = Math.min(1, se * 3, (SNOW_LIFE - se) * 2);
+      extra.push([x, y, f.g, DAY_SKY ? [1, .99, .95] : [.9, .95, 1], 0.6 + 0.4 * a, 1.45]);
+    }
+  }
+  { const share = growN <= 30 ? 1 : Math.max(0.42, Math.sqrt(30 / growN));   // past 30 the older ones share the same glow instead of adding to it
+    const speed = 1.3 - 0.4 * clamp((growN - 30) / 70, 0, 1);                  // and they twinkle a little slower as the sky fills
+    for (let i = 0; i < growN; i++) {
+      const s = grownStars[i], x = Math.floor(s.u * cols), y = Math.floor(s.v * (rows - 14 * rows / ROWS_REF));
+      const k = (growN - i) <= 12 ? 1 : share;                                 // the newest dozen still arrive at full brightness
+      putCell(x, y, gi("+"), DAY_SKY ? [1, .96, .86] : [1, .97, .88], (0.62 + 0.38 * (0.5 + 0.5 * Math.sin(t * speed + s.ph))) * (DAY_SKY ? 0.85 : 1.2) * k, 1e8);
+    } }
+  const ang = ROT_SPEED * t * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
+  const tilt = 0.12, ct = Math.cos(tilt), st = Math.sin(tilt);
+  const flash = Math.pow(clamp(1 - (t - T_STAR) / 1, 0, 1), 2);
+  let lights = 0;
+  for (let i = 0; i < N; i++) {
+    const age = t - T0[i];
+    if (age <= 0) continue;
+    const k = KIND[i];
+    let x = X[i] * ca + Z[i] * sa, z = -X[i] * sa + Z[i] * ca, y = Y[i];
+    if (k === NEEDLE) { const g = smooth(age / 0.9); x *= g; z *= g; }
+    else if (k === BALL) {
+      const pop = smooth(age / 0.5); if (pop <= 0.01) continue;
+      const cx = CX[i] * ca + CZ[i] * sa, cz = -CX[i] * sa + CZ[i] * ca, cy = CY[i];
+      x = cx + (x - cx) * pop; y = cy + (y - cy) * pop; z = cz + (z - cz) * pop;
+    }
+    const y2 = y * ct - z * st, z2 = y * st + z * ct;
+    const cxI = Math.floor((cxPx + x * S) / cw), cyI = Math.floor((cyPx - y2 * S) / ch);
+    if (cxI < 0 || cxI >= cols || cyI < 0 || cyI >= rows - 9) continue;
+    const idx = cyI * cols + cxI;
+    if (z2 >= bufZ[idx]) continue;
+    let r = CR[i], g = CG[i], b = CB[i], light = 0.7 + 0.5 * clamp(-z * 0.8 + 0.5, 0, 1) * BASE[i];
+    if (k === NEEDLE && age < 0.5) { const f = age / 0.5; r = r * f + 1 - f; g = g * f + 1 - f; b = b * f + 1 - f; }
+    let c = 1 + GL[i];
+    if (k === LIGHT) { light = 0.8 + 0.2 * (0.55 + 0.45 * Math.sin(t * 4 + PH[i])) + 0.3 * pulse(); c = gi("@"); }
+    else if (k === BALL) { light = 0.7 + 0.35 * clamp(-z * 1.2 + 0.5, 0, 1); c = gi(GL[i] % 2 ? "0" : "O"); }
+    else if (k === STAR) { light = 0.9 + 0.1 * Math.sin(t * 6) + flash; c = gi(PH[i] > 0.5 ? "#" : "+"); }
+    else if (k === GARLAND) { light = 1.0 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.2 + PH[i])) + 0.3 * pulse(); c = gi(GL[i] % 2 ? "%" : "&"); }
+    else if (k === PLINTH) { light = 0.8 + 0.12 * Math.sin(t * 1.3); c = gi(GL[i] % 3 === 0 ? "=" : "#"); }
+    let waveK = 0;
+    const waveAge = (performance.now() - waveWall) / 1000;
+    if (waveAge < 1.1) {                                            // the tap's light runs from the trunk to the tip in about a second
+      const u = clamp((y - Y0) / (Y1 - Y0), 0, 1), wp = waveAge / 0.9, d = u - wp;
+      waveK = Math.exp(-(d * d) / 0.018) * (1 - clamp((waveAge - 0.9) / 0.2, 0, 1));
+    }
+    light *= 1 + 0.5 * warmth + 0.9 * waveK + breathK();            // her taps: the whole tree comes up a little, smoothly; left alone, it breathes
+    bufCh[idx] = c; bufR[idx] = r; bufG[idx] = g; bufB[idx] = b; bufBr[idx] = Math.min(light, 1.4 + 0.5 * warmth + 0.6 * waveK + 0.2 * breathK()); bufZ[idx] = z2;
+  }
+  if (t > T_STAR - 1.2) {                                          // the gold star on top, drawn cell by cell so its points stay sharp
+    const R = 0.205 * S, scx = cxPx, scy = cyPx - (Y1 + 0.21) * S;
+    const grow = smooth((t - T_STAR + 1.2) / 1.2), fl = 0.9 + 0.1 * Math.sin(t * 5) + flash;
+    const starV = k => { const v = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, rr = (i % 2 ? 0.42 : 1) * R * k * grow; v.push([Math.cos(an) * rr, Math.sin(an) * rr]); } return v; };
+    const inStar = (V, px, py) => { let c = false; for (let i = 0, j = 9; i < 10; j = i++) { const xi = V[i][0], yi = V[i][1], xj = V[j][0], yj = V[j][1]; if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) c = !c; } return c; };
+    const Vout = starV(1), Vin = starV(0.66);
+    const nx = Math.ceil(R * grow / cw) + 1, ny = Math.ceil(R * grow / ch) + 1;
+    const c0 = Math.floor(scx / cw), r0 = Math.floor(scy / ch);
+    for (let dy = -ny; dy <= ny; dy++) for (let dx = -nx; dx <= nx; dx++) {
+      const col = c0 + dx, row = r0 + dy;
+      const px = (col + 0.5) * cw - scx, py = (row + 0.5) * ch - scy;
+      if (!inStar(Vout, px, py)) continue;
+      const edge = !inStar(Vin, px, py);
+      putCell(col, row, gi(edge ? "#" : ((dx + dy) % 3 ? "%" : "X")),
+        edge ? [1, .97, .74] : GOLD, (edge ? 1.28 : 1.0) * fl, -1e9);
+    }
+    for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {   // the four sparkle rays
+      for (let d = R * 0.95; d < R * 1.6 * grow; d += ch * 0.95) {
+        const col = Math.round((scx + ux * d) / cw - 0.5), row = Math.round((scy + uy * d) / ch - 0.5);
+        putCell(col, row, gi("+"), [1, .95, .78], 0.9 * fl, -1e9);
+      }
+    }
+  }
+  // light count for the HUD (grows as bulbs switch on)
+  for (let k = 0; k < N; k += 10) if (KIND[k] === LIGHT && t > T0[k]) lights++;
+  // banners: two lines at the top, her name at the bottom
+  function banner(text, row, tints, sc) {
+    if (t <= T_MSG) return;
+    const sp = 1.5 * sc;
+    const x0 = Math.floor(TXT_X0 + (TXT_W - text.length * sp) / 2);
+    const shown = text.length, fadeIn = clamp((t - T_MSG) / 2.5, 0, 1);
+    if (shown <= 0) return;
+    for (let y = Math.floor(row - sc); y <= row + sc; y++) for (let x = Math.max(x0 - 3, 0); x < x0 + shown * sp + 3; x++) if (y >= 0 && y < rows && x < cols) bufCh[y * cols + x] = 0;
+    for (let i = 0; i < shown; i++) {
+      const chr = text[i]; if (chr === " ") continue;
+      const tint = tints[(Math.floor(i / 2) + Math.floor(t * 1.5)) % tints.length];
+      putChar(x0 + i * sp, row, chr, tint, (0.85 + 0.25 * Math.sin(t * 5 + i)) * fadeIn, sc);
+    }
+  }
+  const topRow = Math.max(4, Math.round(0.10 * rows));
+  const B1 = [RED, GOLD, GREEN_BOX], B2 = [GOLD, RED, GREEN_BOX], B3 = [WARM, RED, GOLD];
+  banner(TOP_LINE1, topRow, B1, 2); banner(TOP_LINE2, topRow + 6, B2, 2);
+  banner(NAME_LINE, rows - Math.round(9 * rows / ROWS_REF), B3, 2);
+  let letters = 0; for (let i = 0; i < bufCh.length; i++) if (bufCh[i]) letters++;
+  info = { rot: (ROT_SPEED * t) % 360, lights, letters };
+}
+// banner letters are drawn from their own char so they can use any glyph
+const extra = [];
+function putChar(x, y, chr, col, br, sc) { extra.push([x, y, chr, col, br, sc || 1]); }
+
+const hsh = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function heart(x, y, sz, color, a) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sz / 16, sz / 16); ctx.globalAlpha = a; ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(0, 5); ctx.bezierCurveTo(-10, -2, -6, -9, 0, -4); ctx.bezierCurveTo(6, -9, 10, -2, 0, 5); ctx.fill(); ctx.restore();
+}
+const HEART_COLS = ["#ff7a9c", "#ff4f7d", "#ffb3c7", "#ff9ab8"];
+function oneHeart(seed, age, boost) {
+  const LIFE = 6;
+  if (age < 0 || age > LIFE) return;
+  const u = age / LIFE, a = Math.sin(Math.PI * u) * 0.7 * boost;
+  const x = cxPx + (hsh(seed) - 0.5) * 0.9 * S + Math.sin(age * 1.3 + hsh(seed + 1) * 6) * 14;
+  const y = cyPx + (hsh(seed + 2) * 1.3 - 0.45) * S - age * (26 + hsh(seed + 3) * 22);
+  heart(x, y, 7 + hsh(seed + 4) * 8, HEART_COLS[Math.floor(hsh(seed + 5) * 4)], Math.min(a, 0.95));
+}
+// ---------- her warmth: each tap that drops a heart lights the tree a little more ----------
+const WARM_KEY = "haneen-2027-warmth", WARM_STEP = 0.05, WARM_KEEP = 0.6;
+let warmth = 0;
+{ try {
+    const raw = localStorage.getItem(WARM_KEY), rec = raw ? JSON.parse(raw) : null;
+    if (rec && typeof rec.w === "number" && isFinite(rec.w)) warmth = Math.round(clamp(rec.w, 0, 1) * WARM_KEEP * 20) / 20;   // next visit keeps most of it, never all
+  } catch (e) { warmth = 0; } }
+let waveWall = -1e9;                               // one wave per tap, on the wall clock so a paused page still shows it
+// ---------- when she stops touching it, the tree breathes and then calls her ----------
+let lastTouch = performance.now();
+const IDLE_AFTER = 25, BREATH = 4.2, CALL_AFTER = 37, CALL_EVERY = 9;
+function idleSeconds() { return (performance.now() - lastTouch) / 1000; }
+function breathK() {                                // a slow swell, never a blink: starts at zero, peaks mid-cycle, 12% at most
+  const idle = idleSeconds(); if (idle <= IDLE_AFTER) return 0;
+  const u = idle - IDLE_AFTER;
+  return Math.min(1, u / BREATH) * 0.12 * (0.5 - 0.5 * Math.cos(u * TAU / BREATH));
+}
+function warmUp() {
+  if (warmth >= 1) return;
+  warmth = Math.min(1, Math.round((warmth + WARM_STEP) * 100) / 100);
+  try { localStorage.setItem(WARM_KEY, JSON.stringify({ w: warmth })); } catch (e) {}
+}
+
+// ---------- a small heart wherever she touches the page, so the page answers her finger ----------
+const tapHearts = [];                                              // {x, y, t0}; three at most, each gone within a second
+function dropHeart(x, y) {
+  tapHearts.push({ x, y, t0: performance.now() });
+  while (tapHearts.length > 3) tapHearts.shift();                  // never a pile, and nothing to clean up later
+  warmUp();                                                        // the same tap adds a little light to the tree
+  waveWall = performance.now();                                     // and sends one wave up the branches
+}
+function drawTapHearts() {
+  if (!tapHearts.length) return;                                   // costs nothing at all while she is not touching
+  const now = performance.now();
+  for (let i = tapHearts.length - 1; i >= 0; i--) {
+    const h = tapHearts[i], age = (now - h.t0) / 1000;
+    if (age > 1) { tapHearts.splice(i, 1); continue; }
+    const a = Math.min(1, age * 9) * Math.pow(1 - age, 1.2);
+    heart(h.x, h.y - age * 26, 9 - age * 2.5, DAY_SKY ? HEART_COLS[1] : HEART_COLS[0], a * 0.85);
+  }
+}
+// ---------- the unlock burst: the tree flares, sparks fall from the sky, hearts rise out of the box ----------
+let boomT = null;
+const boomSparks = [], boomHearts = [];
+function startBoom() {
+  boomT = (typeof t === "number") ? t : 0;
+  boomSparks.length = 0; boomHearts.length = 0;
+  for (let i = 0; i < 90; i++) {
+    boomSparks.push({ x: hsh(i * 1.7) * W, y: -20 - hsh(i * 2.3) * H * 0.55,
+      vy: 90 + hsh(i * 3.1) * 150, vx: (hsh(i * 4.7) - 0.5) * 30,
+      len: 3 + hsh(i * 5.3) * 7, life: 1.6 + hsh(i * 6.1) * 1.6, ph: hsh(i * 7.9) * 6.28,
+      col: ["#fff6d8", "#ffd98a", "#ffb457"][i % 3] });
+  }
+  for (let i = 0; i < 30; i++) {
+    boomHearts.push({ u: hsh(i * 9.1), delay: hsh(i * 11.3) * 1.1, life: 2.6 + hsh(i * 12.7) * 1.4,
+      sway: 8 + hsh(i * 13.9) * 18, sz: 6 + hsh(i * 15.1) * 9, col: HEART_COLS[i % 4] });
+  }
+}
+function drawBoom() {
+  if (boomT === null) return;
+  const age = t - boomT;
+  if (age < 0 || age > 5) return;
+  for (const sp of boomSparks) {                       // sparks falling from above
+    if (age > sp.life) continue;
+    const a = clamp(1 - age / sp.life, 0, 1);
+    const y = sp.y + sp.vy * age + 40 * age * age;
+    const x = sp.x + sp.vx * age + Math.sin(age * 3 + sp.ph) * 6;
+    ctx.globalAlpha = a * 0.95; ctx.strokeStyle = sp.col; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - sp.len * (0.6 + 0.4 * a)); ctx.stroke();
+  }
+  const br = box.getBoundingClientRect();               // hearts rising out of the box, up to the top of the sky
+  const bx = br.left + br.width / 2, by = br.top + 6;
+  for (const h of boomHearts) {
+    const a2 = age - h.delay; if (a2 < 0 || a2 > h.life) continue;
+    const u2 = a2 / h.life, al = Math.sin(Math.PI * u2) * 0.85;
+    const x = bx + (h.u - 0.5) * br.width * 0.9 + Math.sin(a2 * 2.2 + h.u * 6) * h.sway;
+    const y = by - u2 * (by + 40);
+    heart(x, y, h.sz, h.col, Math.max(0, al));
+  }
+  const fl = Math.exp(-age / 0.55);                     // the whole tree flares at once
+  if (fl > 0.01) {
+    const g = ctx.createRadialGradient(cxPx, cyPx, 0, cxPx, cyPx, S * 1.5);
+    g.addColorStop(0, "rgba(255,236,190," + (0.55 * fl) + ")");
+    g.addColorStop(0.55, "rgba(255,190,110," + (0.22 * fl) + ")");
+    g.addColorStop(1, "rgba(255,170,90,0)");
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g;
+    ctx.fillRect(cxPx - S * 1.6, cyPx - S * 1.8, S * 3.2, S * 3.6); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+// ---------- her name as a constellation, before the tree builds ----------
+const CONST_LETTERS = [
+  [[0,100],[0,0],[50,62],[100,0],[100,100]],                       // M
+  [[142,100],[142,46],[154,32],[176,32],[188,46],[188,100]], [[142,72],[188,72]],   // a
+  [[218,32],[244,74]], [[268,32],[218,112]],                        // y
+  [[318,44],[330,34],[358,34],[370,44],[370,96],[358,106],[330,106],[318,96],[318,44]],  // o
+  [[398,32],[424,74]], [[448,32],[398,112]],                        // y
+  [[478,100],[478,46],[490,32],[512,32],[524,46],[524,100]], [[478,72],[524,72]]    // a
+];
+function drawConstellation(tt) {
+  const a0 = clamp((tt - 0.4) / 1.0, 0, 1), a1 = clamp((tt - 3.6) / 1.6, 0, 1);
+  const mv = DAY_SKY ? clamp((tt - 2.1) / 1.2, 0, 1) : 0;            // daylight: the stars travel into the sun
+  const a = a0 * (DAY_SKY ? 1 : (1 - a1)) * (1 - 0.8 * mv);
+  if (a <= 0.01) return;
+  const sx = W * 0.78, sy = H * 0.2, ease = mv * mv * (3 - 2 * mv);
+  const sc = Math.min(W * 0.62 / 530, H * 0.18 / 112), x0 = W / 2 - 265 * sc, y0 = H * 0.3 - 56 * sc;
+  ctx.save(); ctx.globalAlpha = a * (1 - mv); ctx.strokeStyle = "rgba(190,215,255,.32)"; ctx.lineWidth = 1;
+  for (const line of CONST_LETTERS) {
+    ctx.beginPath();
+    line.forEach((p, i) => { const x = x0 + p[0] * sc, y = y0 + p[1] * sc; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke();
+    for (const p of line) {
+      const px0 = x0 + p[0] * sc, py0 = y0 + p[1] * sc;
+      const x = px0 + (sx - px0) * ease, y = py0 + (sy - py0) * ease;
+      const tw = 0.7 + 0.3 * Math.sin(tt * 3 + px0 * 0.05);
+      const rr = 7 * (1 - 0.55 * mv);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rr);
+      g.addColorStop(0, "rgba(235,244,255," + (0.9 * tw) + ")"); g.addColorStop(0.4, "rgba(170,205,255," + (0.35 * tw) + ")"); g.addColorStop(1, "rgba(150,190,255,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255," + (0.9 * tw) + ")"; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+// ---------- the sky follows her local time ----------
+const LOCAL_HOUR = new Date().getHours();
+const DAY_SKY = LOCAL_HOUR >= 6 && LOCAL_HOUR < 18;
+const OPEN_DELAY = DAY_SKY ? 3.6 : 0;      // in daylight the tree waits for the constellation to become the sun
+if (DAY_SKY) document.body.style.background = "linear-gradient(180deg,#16233d 0%,#3a4a6b 38%,#c98a5a 78%,#f0b57a 100%)";
+// ---------- the real moon: her clock decides the phase, the terminator is a true ellipse ----------
+const SYNODIC = 29.530588853, NEW_MOON_EPOCH = Date.UTC(2000, 0, 6, 18, 14);   // a known new moon
+function moonPhase() {
+  let now = new Date();
+  try { now = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" })); } catch (e) {}   // her clock, not the device's
+  const noon = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0);   // 12:00 in Cairo, in UTC
+  const age = (((noon - NEW_MOON_EPOCH) / 86400000) % SYNODIC + SYNODIC) % SYNODIC;
+  return age / SYNODIC;                                            // 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter
+}
+const MOON_PHASE = moonPhase();
+function moonPath(x, y, r, phase) {                                 // the lit part only: one limb arc closed by the terminator ellipse
+  const th = 2 * Math.PI * phase, rx = Math.abs(r * Math.cos(th)), bulgeRight = Math.cos(th) > 0;
+  const waxing = phase < 0.5;                                      // waxing: the lit limb is on the right
+  ctx.beginPath();
+  if (waxing) { ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2, false); ctx.ellipse(x, y, rx, r, 0, Math.PI / 2, -Math.PI / 2, bulgeRight); }
+  else { ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2, true); ctx.ellipse(x, y, rx, r, 0, Math.PI / 2, -Math.PI / 2, !bulgeRight); }
+  ctx.closePath();
+}
+function drawSun(tt) {
+  if (!DAY_SKY) return;
+  const form = clamp((tt - 2.7) / 1.1, 0, 1);                        // blooms exactly as the stars arrive
+  if (form <= 0.01) return;
+  const t = tt, x = W * 0.78, y = H * 0.2, r = Math.min(W, H) * 0.075 * (0.4 + 0.6 * form), pul = 1 + 0.03 * Math.sin(t * 0.9);
+  ctx.save(); ctx.globalAlpha = form;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 4.2);
+  g.addColorStop(0, "rgba(255,244,214,.95)"); g.addColorStop(0.18, "rgba(255,226,160,.55)");
+  g.addColorStop(0.5, "rgba(255,190,120,.18)"); g.addColorStop(1, "rgba(255,170,90,0)");
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r * 4.2 * pul, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.fillStyle = "rgba(255,248,225,.95)"; ctx.beginPath(); ctx.arc(x, y, r * pul, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+// ---------- the rare shooting star's own clock ----------
+let shootNext = -1, shootP = -1, shootLastT = 0, shootDir = 1, shootX0 = 0, shootY0 = 0, motionHeat = 0;
+// ---------- parallax: the phone's own lean moves the page a little ----------
+let tiltX = 0, tiltY = 0, tiltTX = 0, tiltTY = 0, tiltSeen = 0;   // targets come from the one motion listener; no motion, no lean
+function shootPlan(t) { shootNext = t + 55 + Math.random() * 40; }   // about once a minute, sometimes a minute and a half
+function moonHit(x1, y1, x2, y2) {                                 // does this path pass through the moon's disc?
+  if (DAY_SKY) return false;
+  const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1;
+  const u = clamp(((MOONX - x1) * dx + (MOONY - y1) * dy) / L2, 0, 1);
+  const px = x1 + u * dx, py = y1 + u * dy;
+  return Math.hypot(px - MOONX, py - MOONY) < MOONR + 16;
+}
+function shootStart(t) {
+  for (let i = 0; i < 8; i++) {                                    // pick a path that keeps clear of the moon
+    shootDir = Math.random() < 0.5 ? 1 : -1;
+    shootX0 = shootDir > 0 ? W * (0.02 + Math.random() * 0.22) : W * (0.76 + Math.random() * 0.22);
+    shootY0 = H * (0.03 + Math.random() * 0.26);
+    if (!moonHit(shootX0, shootY0, shootX0 + shootDir * W * 0.72, shootY0 + W * 0.30)) break;
+  }
+  shootP = 0;
+}
+function drawSky(t) {
+  // shooting star: one every ~8s at a pseudo-random moment, crosses the upper sky
+  if (t > 3) {
+    const k = Math.floor(t / 8), st0 = k * 8 + 1 + hsh(k * 3.1) * 5, age = t - st0, D = 1.1;
+    if (age >= 0 && age <= D) {
+      let dir = hsh(k + 9) < 0.5 ? 1 : -1, x0 = W * (dir > 0 ? 0.05 + hsh(k + 1) * 0.25 : 0.95 - hsh(k + 1) * 0.25), y0 = H * (0.05 + hsh(k + 2) * 0.2);
+      if (moonHit(x0, y0, x0 + dir * W * 0.55, y0 + W * 0.21)) { dir = -dir; x0 = W - x0; }   // never through the moon
+      const u = age / D, len = W * 0.55, hx = x0 + dir * len * u, hy = y0 + len * 0.38 * u;
+      const tx = hx - dir * W * 0.16, ty = hy - W * 0.16 * 0.38;
+      const g = ctx.createLinearGradient(tx, ty, hx, hy);
+      g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255," + (0.9 * Math.sin(Math.PI * u)) + ")");
+      ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255," + Math.sin(Math.PI * u) + ")"; ctx.beginPath(); ctx.arc(hx, hy, 2, 0, TAU); ctx.fill();
+    }
+  }
+  // a rare shooting star: about once a minute, quick, thin and white, faster when the phone is moved
+  {
+    const dtS = Math.max(0, Math.min(0.12, t - shootLastT)); shootLastT = t;
+    motionHeat = Math.max(0, motionHeat - dtS * 1.6);                 // a second or so after she stops moving, it settles back
+    if (shootNext < 0) { if (t > 14) shootPlan(t); }                  // never in the first seconds of the page
+    else if (shootP < 0 && t >= shootNext) shootStart(t);
+    if (shootP >= 0) {
+      shootP += dtS * (1 + 2.4 * motionHeat) / 0.55;
+      const u = shootP;
+      if (u >= 1) { shootP = -1; shootPlan(t); }
+      else {
+        const dir = shootDir, x0 = shootX0, y0 = shootY0;
+        const hx = x0 + dir * W * 0.72 * u, hy = y0 + W * 0.30 * u;
+        const len = W * 0.20, tx = hx - dir * len, ty = hy - len * 0.40;
+        const a = Math.sin(Math.PI * u);
+        const g = ctx.createLinearGradient(tx, ty, hx, hy);
+        g.addColorStop(0, "rgba(255,240,214,0)"); g.addColorStop(1, "rgba(255,248,232," + (0.95 * a) + ")");
+        ctx.strokeStyle = g; ctx.lineWidth = 1.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+        const gg = ctx.createRadialGradient(hx, hy, 0, hx, hy, 9);
+        gg.addColorStop(0, "rgba(255,252,240," + (0.9 * a) + ")"); gg.addColorStop(1, "rgba(255,235,190,0)");
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(hx, hy, 9, 0, TAU); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255," + a + ")"; ctx.beginPath(); ctx.arc(hx, hy, 1.6, 0, TAU); ctx.fill();
+      }
+    }
+  }
+  // hearts: a soft steady trickle, plus a burst on each chord change when music plays
+  if (t > 8) {
+    const boost = 1 + 0.35 * pulse();
+    for (let k = Math.floor(t / 0.9) - 7; k <= Math.floor(t / 0.9); k++) if (k > 8 / 0.9) oneHeart(k * 7.3, t - k * 0.9, boost);
+    for (const b of bursts) if (t - b < 8) for (let i = 0; i < 5; i++) oneHeart(b * 91 + i * 13.7 + 500, t - b - i * 0.15, boost);
+  }
+  // the letters of the name orbit the tree in a slow ellipse; behind = smaller and dimmer, in front = bigger and brighter
+  if (t > T_MSG) {
+    const fade = clamp((t - T_MSG) / 2, 0, 1), cx0 = cxPx, cy0 = cyPx + 0.45 * S, rx = 0.95 * S, ry = 0.2 * S, name = ORBIT_TEXT, n = name.length;
+    const cols3 = [RED, GOLD, GREEN_BOX, WARM], list = [];
+    for (let i = 0; i < n; i++) {
+      const ang = t * 0.45 + i * TAU / n, dpt = Math.sin(ang);     // dpt > 0: in front
+      list.push({ ch: name[i], x: cx0 + Math.cos(ang) * rx, y: cy0 + dpt * ry, dpt, c: cols3[i % cols3.length] });
+    }
+    list.sort((p, q) => p.dpt - q.dpt);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const L of list) {
+      const k = (L.dpt + 1) / 2, a2 = (0.35 + 0.65 * k) * fade, sz = Math.round((ch * (1.2 + 0.9 * k)) * 10) / 10 * 1.6;
+      ctx.font = `bold ${sz}px Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace`;
+      ctx.fillStyle = `rgba(${Math.round(L.c[0] * 255)},${Math.round(L.c[1] * 255)},${Math.round(L.c[2] * 255)},${a2})`;
+      ctx.fillText(L.ch, L.x, L.y);
+    }
+  }
+  {                                                                   // she still has not touched it: a single pale heart drifts up out of the tree
+    const idle = idleSeconds();
+    if (idle > CALL_AFTER) {
+      const k = Math.floor((idle - CALL_AFTER) / CALL_EVERY), age = (idle - CALL_AFTER) - k * CALL_EVERY;
+      if (age < 2.6) heart(cxPx + Math.sin(age * 1.1 + k * 1.7) * 12, cyPx + S * 0.15 - age * 42, 10 + age * 2, HEART_COLS[2], Math.sin(Math.PI * age / 2.6) * 0.55);
+    }
+  }
+  if (!DAY_SKY) drawNightMoon();
+  ctx.globalAlpha = 1;
+}
+// ---------- the moon belongs to the night: real phase, drawn as the lit part only ----------
+function drawNightMoon() {
+  const x = MOONX, y = MOONY, r = MOONR, ph = MOON_PHASE;
+  const litFrac = (1 - Math.cos(2 * Math.PI * ph)) / 2;
+  ctx.save();
+  const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3.2);        // a quiet halo so it sits in the sky rather than on it
+  g.addColorStop(0, "rgba(214,226,255,.10)"); g.addColorStop(0.55, "rgba(190,210,255,.045)"); g.addColorStop(1, "rgba(180,200,255,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = "rgba(13,16,26,.93)";                                    // earthshine: hides the stars behind it, so at new moon it is a dim disc, never a hole
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.fillStyle = "rgba(188,205,240,.11)"; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  if (litFrac > 0.02) { ctx.fillStyle = "rgba(246,246,232,.96)"; moonPath(x, y, r, ph); ctx.fill(); }
+  ctx.restore();
+}
+// a small glowing star on its own wider, faster loop; the back half is drawn before the tree, the front half after it
+// ---------- the tappable star: it runs from her finger, and four taps give up the secret ----------
+const STAR_SECRET = "";                                            // his hidden message goes here (one line)
+const STAR_HINT = "(الفضول هيموتك صح 😂) اضغطي تاني";
+const STAR_PAD = 30;                                               // forgiving hit radius, in pixels
+const starHintEl = document.getElementById("starhint"), starSecretEl = document.getElementById("starsecret");
+const starCountEl = document.getElementById("starcount");
+const ccD = document.getElementById("ccd"), ccH = document.getElementById("cch"), ccM = document.getElementById("ccm"), ccS = document.getElementById("ccs");
+// 29 September 2026, 18:43 Africa/Cairo = 15:43 UTC (Egypt is on EEST, UTC+3, on that date)
+const CC_START = Date.UTC(2026, 8, 29, 15, 43, 0);
+let ccTick = null;
+function ccFill() {
+  const s = Math.max(0, Math.floor((Date.now() - CC_START) / 1000));
+  ccD.textContent = String(Math.floor(s / 86400));
+  ccH.textContent = String(Math.floor(s % 86400 / 3600)).padStart(2, "0");
+  ccM.textContent = String(Math.floor(s % 3600 / 60)).padStart(2, "0");
+  ccS.textContent = String(s % 60).padStart(2, "0");
+}
+function ccShow(ms) {
+  ccFill(); clearInterval(ccTick); starCountEl.style.opacity = 1;
+  ccTick = setInterval(ccFill, 250);
+  starTextTimer = setTimeout(() => { starCountEl.style.opacity = 0; clearInterval(ccTick); }, ms);
+}
+let starTapCount = 0, starTapTimer = null, starTextTimer = null, starFlee = null, starHead = { x: -9999, y: -9999 };
+function fleeStar() {
+  const rx = Math.min(W * 0.14, 58), ry = Math.min(H * 0.045, 30), m = 10;
+  const cx = rx + m + Math.random() * Math.max(10, W - 2 * (rx + m));
+  const top = Math.max(ry + 14, H * 0.2), bot = Math.max(top + 10, H * 0.58);      // clear of the top lines and of the message panel
+  const cy = top + Math.random() * (bot - top);
+  starFlee = { cx, cy, rx, ry };
+}
+function starText(el, txt, ms) {
+  clearTimeout(starTextTimer); clearInterval(ccTick);
+  starHintEl.style.opacity = 0; starSecretEl.style.opacity = 0; starCountEl.style.opacity = 0;
+  if (!txt) return;
+  el.textContent = txt; el.style.opacity = 1;
+  starTextTimer = setTimeout(() => { starHintEl.style.opacity = 0; starSecretEl.style.opacity = 0; }, ms);
+}
+function starTap() {
+  starTapCount++;
+  clearTimeout(starTapTimer);
+  starTapTimer = setTimeout(() => { starTapCount = 0; starText(null, "", 0); starFlee = null; }, 6000);   // she stopped: nothing stays stuck, star goes home
+  if (starTapCount <= 2) fleeStar();
+  else if (starTapCount === 3) starText(starHintEl, STAR_HINT, 6000);
+  else { starText(null, "", 0); ccShow(8000); starTapCount = 0; clearTimeout(starTapTimer); starFlee = null; }   // star goes home and orbits as before
+}
+function starHit(x, y) {
+  if (t <= T_STAR) return false;
+  const dx = x - starHead.x, dy = y - starHead.y;
+  return dx * dx + dy * dy <= STAR_PAD * STAR_PAD;
+}
+function starOrbit(t, front) {
+  if (t <= T_STAR) return;
+  const fade = clamp((t - T_STAR) / 2, 0, 1), fl = starFlee,
+    cx0 = fl ? fl.cx : cxPx, cy0 = fl ? fl.cy : cyPx - 0.05 * S, rx = fl ? fl.rx : 1.02 * S, ry = fl ? fl.ry : 0.34 * S, TR = 26;
+  { const ah = t * 0.85 + 1.0, dxh = Math.cos(ah) * rx; starHead = { x: cx0 + dxh, y: cy0 + Math.sin(ah) * ry - dxh * 0.14 }; }
+  for (let k = TR; k >= 0; k--) {
+    const tt = t - k * 0.04, ang = tt * 0.85 + 1.0, dpt = Math.sin(ang);
+    if ((dpt >= 0) !== front) continue;
+    const dx = Math.cos(ang) * rx, x = cx0 + dx, y = cy0 + dpt * ry - dx * 0.14;     // slightly tilted ellipse
+    const q = 1 - k / TR, depth = 0.4 + 0.6 * (dpt + 1) / 2, a = Math.pow(q, 1.6) * depth * fade;
+    if (a <= 0.01) continue;
+    const r = (1.2 + 2.6 * q) * (0.75 + 0.5 * (dpt + 1) / 2);
+    ctx.fillStyle = `rgba(255,232,160,${a * 0.8})`;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    if (k === 0) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 14 * (0.7 + 0.5 * (dpt + 1) / 2));
+      g.addColorStop(0, `rgba(255,248,210,${0.95 * depth * fade})`); g.addColorStop(0.35, `rgba(255,214,120,${0.45 * depth * fade})`); g.addColorStop(1, "rgba(255,200,100,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 14, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(255,250,225,${0.8 * depth * fade})`; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7); ctx.stroke();
+    }
+  }
+}
+function draw(t, paused) {
+  extra.length = 0;
+  frame(t);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (DAY_SKY) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#16233d"); g.addColorStop(0.38, "#3a4a6b"); g.addColorStop(0.78, "#c98a5a"); g.addColorStop(1, "#f0b57a");
+    ctx.fillStyle = g;
+  } else ctx.fillStyle = "#05060a";
+  ctx.fillRect(0, 0, W, H);
+  {                                                                 // the lean: small, slow, and zero unless the phone reports motion
+    const dtT = Math.max(0, Math.min(0.1, tRaw - (draw.__lt === undefined ? tRaw : draw.__lt))); draw.__lt = tRaw;
+    if (tiltSeen && performance.now() - tiltSeen > 1200) { tiltTX *= 0.9; tiltTY *= 0.9; }   // no fresh motion: settle back to nothing
+    const k = Math.min(1, dtT * 2.2);
+    tiltX += (tiltTX * 12 - tiltX) * k; tiltY += (tiltTY * 8 - tiltY) * k;
+    ctx.save(); ctx.translate(tiltX, tiltY);
+  }
+  drawConstellation(tRaw);
+  starOrbit(t, false);
+  ctx.font = `bold ${Math.round(ch * 1.0 * 10) / 10}px Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const cl = v => Math.round(clamp(v, 0, 1) * 255);
+  if (!DAY_SKY || t > 0) for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const i = y * cols + x, c = bufCh[i]; if (!c) continue;
+    const br = Math.min(bufBr[i], 1.3);
+    ctx.fillStyle = `rgb(${cl(bufR[i] * br)},${cl(bufG[i] * br)},${cl(bufB[i] * br)})`;
+    ctx.fillText(ALL[c], (x + 0.5) * cw, (y + 0.55) * ch);
+  }
+  for (const [x, y, chr, col, br, sc] of extra) {
+    ctx.font = `bold ${Math.round(ch * sc * 10) / 10}px Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace`;
+    ctx.fillStyle = `rgb(${cl(col[0] * br)},${cl(col[1] * br)},${cl(col[2] * br)})`;
+    ctx.fillText(chr, (x + 0.5) * cw, (y + 0.55) * ch);
+  }
+  starOrbit(t, true);
+  drawSky(t);
+  drawSun(tRaw);
+  drawTapHearts();
+  drawBoom();
+  boxRevealed = t > T_MSG + 1;
+  { const o = clamp((t - T_MSG - 1) / 1.5, 0, 1); box.style.opacity = o; box.style.pointerEvents = o > 0.9 ? "auto" : "none"; }
+  ctx.restore();                                                     // the HUD stays put while the scene leans
+  // HUD
+  const f = Math.max(10, Math.round(ch * 1.25));
+  ctx.font = `${f}px Menlo, Consolas, "DejaVu Sans Mono", monospace`;
+  ctx.textAlign = "right"; ctx.fillStyle = "rgb(255,196,90)";
+  ctx.fillText(`● t ${t.toFixed(2)}s`, W - 14, 18);
+  ctx.textAlign = "left";
+  ctx.font = `${Math.max(10, Math.round(ch * 0.95))}px Menlo, Consolas, "DejaVu Sans Mono", monospace`;
+  ctx.fillStyle = "rgb(118,112,134)";
+  ctx.fillText(CREDIT, 14, H - 12);
+  if (paused) { ctx.textAlign = "right"; ctx.fillStyle = "rgb(255,196,90)"; ctx.fillText("paused", W - 14, H - 12); }
+}
+
+
+// ---------- music: slow soft arpeggio, made with Web Audio (no audio files) ----------
+const bursts = [];   // times (page clock) of chord changes, hearts burst on each
+const Music = (function () {
+  let lastBeat = -1e9, ac = null, master = null, started = false, timer = null, nextT = 0, step = 0;
+  const BPM_STEP = 0.62;                       // seconds per note: slow and calm
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  // Cmaj7 | Am7 | Fmaj7 | G6  (MIDI): bass note + arpeggio shape
+  const CHORDS = [
+    { bass: 36, notes: [60, 64, 67, 71] },
+    { bass: 33, notes: [60, 64, 67, 69] },
+    { bass: 41, notes: [60, 64, 65, 69] },
+    { bass: 43, notes: [59, 62, 67, 64] }
+  ];
+  const SHAPE = [0, 1, 2, 3, 2, 1, 2, 1];      // 8 steps per chord
+  function note(m, when, dur, vol) {
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
+    o1.type = "sine"; o2.type = "triangle";
+    o1.frequency.value = hz(m); o2.frequency.value = hz(m + 12);
+    const g2 = ac.createGain(); g2.gain.value = 0.12;
+    o1.connect(g); o2.connect(g2); g2.connect(g);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    g.connect(master);
+    o1.start(when); o2.start(when); o1.stop(when + dur + 0.05); o2.stop(when + dur + 0.05);
+  }
+  function beatAt(when, big) {
+    setTimeout(() => { lastBeat = performance.now(); if (big && typeof t === "number") bursts.push(t); }, Math.max(0, (when - ac.currentTime) * 1000));
+  }
+  function schedule() {
+    while (nextT < ac.currentTime + 1.5) {
+      const ci = Math.floor(step / 8) % CHORDS.length, k = step % 8, c = CHORDS[ci];
+      if (k === 0) { note(c.bass, nextT, 4.5, 0.22); beatAt(nextT, true); }
+      else if (k % 2 === 0) beatAt(nextT, false);
+      note(c.notes[SHAPE[k]] + (k === 6 ? 12 : 0), nextT, 2.4, 0.15 + 0.03 * ((k + 1) % 2));
+      step++; nextT += BPM_STEP;
+    }
+  }
+  function start() {
+    if (started) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    started = true;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = 0;
+    // soft reverb-ish echo
+    const dly = ac.createDelay(1.0); dly.delayTime.value = 0.38;
+    const fb = ac.createGain(); fb.gain.value = 0.38;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200;
+    master.connect(lp); lp.connect(ac.destination);
+    lp.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(ac.destination);
+    if (ac.state === "suspended") ac.resume();
+    master.gain.setTargetAtTime(0.22, ac.currentTime, 1.5);     // gentle fade-in, low volume
+    nextT = ac.currentTime + 0.1; schedule();
+    timer = setInterval(schedule, 400);
+    window.__music = "playing";
+  }
+  return { start, get started() { return started; }, get pulse() { return Math.exp(-(performance.now() - lastBeat) / 650); } };
+})();
+const startEl = document.getElementById("start"), box = document.getElementById("box"), lockEl = document.getElementById("lock"),
+  cdEl = document.getElementById("cd"), subEl = document.getElementById("sub"), bmsgEl = document.getElementById("bmsg");
+const nowMs = () => Date.now();
+const TYPE_MS = 60, OPEN_MS = 1400;
+let boxRevealed = false, started = false, boxState = "init", typeTimer = null, subTimer = null;
+// ---------- a returning visit after the unlock day: no second boom, just a small "you came back" line ----------
+const SEEN_KEY = "haneen-2027-opened";
+let returningVisit = false;
+try { returningVisit = Date.now() > COUNTDOWN_TARGET && localStorage.getItem(SEEN_KEY) === "1"; } catch (e) {}
+function returningSequence() {
+  boxState = "open";
+  box.classList.remove("locked"); box.classList.add("msg");
+  for (const el of [lockEl, cdEl, subEl]) el.classList.add("gone");
+  bmsgEl.style.display = "block"; bmsgEl.textContent = unseal();
+}
+
+function layoutBox() {
+  const top = cyPx + S * 1.27 + 6, row = rows - Math.round(9 * rows / ROWS_REF), nameTop = (row + 0.55) * ch - ch * 1.15;
+  document.body.classList.toggle("land", LAND);
+  if (LAND) {                                                        // sideways: words and counter in the right-hand column
+    const footB = Math.round(H - (row * ch - 6));
+    const bTop = Math.round(H * 0.27), bH = Math.max(64, footB - 46 - 10 - bTop);
+    box.style.left = Math.round(W * 0.53) + "px"; box.style.right = Math.round(W * 0.04) + "px";
+    box.style.top = bTop + "px"; box.style.height = bH + "px";
+    ledgerEl.style.left = Math.round(W * 0.535) + "px"; ledgerEl.style.top = "8px";
+    return;
+  }
+  box.style.left = "7%"; box.style.right = "7%";
+  ledgerEl.style.left = "12px"; ledgerEl.style.top = "";
+  const bh = Math.round(Math.max(84, nameTop - 8 - top));
+  box.style.top = Math.round(top) + "px"; box.style.height = bh + "px";
+  box.style.setProperty("--box-gap", Math.round(innerHeight - (top + bh)) + "px");
+  // the message panel sits just above the "I love you Haneen" banner, whatever the screen shape
+  const bannerTop = (row - 2.2) * ch;
+  box.style.setProperty("--msg-bottom", Math.round(innerHeight - (bannerTop - 6)) + "px");
+}
+addEventListener("resize", layoutBox); layoutBox();
+function colorize(txt) {
+  const cs = ["#f22626", "#ffc738", "#26b34d", "#ffd973"]; let k = 0, out = "";
+  for (const c of txt) { if (c === " ") { out += " "; continue; } out += `<span style="color:${cs[k++ % cs.length]}">${c}</span>`; }
+  return out;
+}
+function fmt(ms) {
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), p = n => String(n).padStart(2, "0");
+  return (d > 0 ? d + "d " : "") + p(Math.floor(s % 86400 / 3600)) + "h " + p(Math.floor(s % 3600 / 60)) + "m " + p(s % 60) + "s";
+}
+function unseal() {
+  const raw = atob(SEALED), u = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i) ^ SEAL_KEY.charCodeAt(i % SEAL_KEY.length);
+  return new TextDecoder().decode(u);
+}
+function unlockSequence() {
+  boxState = "opening";
+  try { localStorage.setItem(SEEN_KEY, "1"); } catch (e) {}
+  box.classList.remove("locked"); box.classList.add("flash"); lockEl.classList.add("open");
+  startBoom();
+  cdEl.innerHTML = colorize("2027 is here"); subEl.textContent = "unlocked";
+  if (typeof t === "number") bursts.push(t);
+  setTimeout(() => {
+    for (const el of [lockEl, cdEl, subEl]) el.classList.add("fade");
+    setTimeout(() => {
+      for (const el of [lockEl, cdEl, subEl]) el.classList.add("gone");
+      box.classList.add("msg");
+      bmsgEl.style.display = "block";
+      const text = unseal();
+      const chars = (typeof Intl !== "undefined" && Intl.Segmenter) ? Array.from(new Intl.Segmenter("ar", { granularity: "grapheme" }).segment(text), x => x.segment) : Array.from(text);
+      let i = 0;   // whole grapheme clusters, so Arabic joining and emoji are never split
+      typeTimer = setInterval(() => { i++; bmsgEl.textContent = chars.slice(0, i).join(""); if (i >= chars.length) { clearInterval(typeTimer); boxState = "open"; } }, TYPE_MS);
+    }, 650);
+  }, OPEN_MS);
+}
+function updateBox() {
+  if (!boxRevealed) return;
+  const rem = COUNTDOWN_TARGET - nowMs();
+  if (rem > 0) { boxState = boxState === "init" ? "locked" : boxState; if (boxState === "locked") cdEl.innerHTML = colorize(fmt(rem)); }
+  else if (returningVisit && (boxState === "init" || boxState === "locked")) returningSequence();
+  else if (boxState === "init" || boxState === "locked") unlockSequence();
+}
+function boxTap() {
+  if (boxState !== "locked") return;
+  box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+  subEl.textContent = "not time yet \u2665"; clearTimeout(subTimer);
+  subTimer = setTimeout(() => { subEl.textContent = "locked until 1 Jan 2027"; }, 2200);
+}
+updateBox(); setInterval(updateBox, 250);
+
+// ---------- background sound: the mp3 that sits next to this page ----------
+const BG_SOUND = {
+  volume: 0.6,        // 0..1, how loud the background sound plays
+  withMusic: false    // false = the mp3 is the only sound (what he chose) | true = the generated song plays over it again
+};
+// four songs, one of them playing at a time: two audio elements take turns so a switch can cross-fade with no silence
+// each song carries its own trim so the four sit at the same loudness when she switches; 0.6 stays the master
+// the four files are already levelled to the same loudness, so every trim is 1.00; the table stays here as the tuning knob
+const SONGS = [{ src: "bg-sound.mp3", gain: 1.00 }, { src: "song-2.mp3", gain: 1.00 }, { src: "song-3.mp3", gain: 1.00 }, { src: "song-4.mp3", gain: 1.00 }];
+const SONG_KEY = "haneen_song";
+const bgEl = document.getElementById("bg"), bgEl2 = document.getElementById("bg2");
+const musEl = document.getElementById("mus"), musList = document.getElementById("muslist");
+let songIdx = 0, curEl = bgEl, altEl = bgEl2, bgStarted = false, fadeRaf = 0, fadeFrom = null;
+// iOS ignores the volume property entirely (it reads back 1), so a cross-fade there would play both songs at once: cut instead
+let volCtl = (() => { try { bgEl.volume = 0.5; const ok = Math.abs(bgEl.volume - 0.5) < 0.01; bgEl.volume = BG_SOUND.volume; return ok; } catch (e) { return false; } })();
+try { const saved = parseInt(localStorage.getItem(SONG_KEY), 10); if (saved >= 0 && saved < SONGS.length) songIdx = saved; } catch (e) {}
+curEl.src = SONGS[songIdx].src; curEl.__gain = SONGS[songIdx].gain; curEl.volume = Math.min(1, BG_SOUND.volume * curEl.__gain); altEl.volume = 0; altEl.__gain = 1;
+function markSong() {
+  [...musList.children].forEach((b, i) => b.classList.toggle("cur", i === songIdx));
+  musEl.textContent = "\u266a" + (songIdx + 1);
+}
+markSong();
+function startBg() {
+  if (bgStarted || !curEl.getAttribute("src")) return;
+  const pr = curEl.play();
+  if (pr && pr.catch) pr.catch(() => { bgStarted = false; });      // blocked: the next tap tries again
+  else bgStarted = true;
+}
+bgEl.addEventListener("playing", () => { bgStarted = true; });
+bgEl.addEventListener("error", () => { bgStarted = false; });
+function switchSong(i) {
+  if (i === songIdx || i < 0 || i >= SONGS.length) return;
+  const from = curEl, to = altEl, gFrom = from.__gain || 1, gTo = SONGS[i].gain;
+  cancelAnimationFrame(fadeRaf);
+  if (fadeFrom) fadeFrom.volume = BG_SOUND.volume * (fadeFrom.__gain || 1);   // a switch inside a switch settles the older one
+  fadeFrom = from;
+  to.pause(); to.src = SONGS[i].src; to.__gain = gTo; to.loop = true; to.volume = volCtl ? 0 : 1;
+  try { to.currentTime = 0; } catch (e) {}
+  const pr = to.play();
+  if (pr && pr.catch) pr.catch(() => {});
+  if (!volCtl) {                                                    // no volume control on this device: one clean cut, never two songs at once
+    from.pause(); try { from.currentTime = 0; } catch (err) {}
+    curEl = to; altEl = from; fadeFrom = null;
+    songIdx = i; markSong(); bgStarted = true;
+    try { localStorage.setItem(SONG_KEY, String(i)); } catch (e) {}
+    return;
+  }
+  const t0 = performance.now(), D = 420;
+  (function step(now) {
+    const u = Math.min(1, (now - t0) / D), e = u * u * (3 - 2 * u);   // smoothstep, so neither side jumps
+    from.volume = Math.min(1, BG_SOUND.volume * gFrom * (1 - e)); to.volume = Math.min(1, BG_SOUND.volume * gTo * e);
+    if (u < 1) fadeRaf = requestAnimationFrame(step);
+    else { from.pause(); try { from.currentTime = 0; } catch (err) {} curEl = to; altEl = from; fadeFrom = null; }
+  })(t0);
+  songIdx = i; markSong();
+  try { localStorage.setItem(SONG_KEY, String(i)); } catch (e) {}
+  bgStarted = true;
+}
+function openList(on) { musList.classList.toggle("open", on); musEl.classList.toggle("open", on); }
+musEl.addEventListener("click", e => { e.stopPropagation(); openList(!musList.classList.contains("open")); });
+musList.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (!b) return; switchSong(+b.dataset.i); openList(false); });
+document.addEventListener("pointerdown", e => { if (!(e.target && e.target.closest && e.target.closest("#mus, #muslist"))) openList(false); }, true);
+// the soft bloom the lights and hearts used to take from the song's chord changes now follows the mp3's clock
+function pulse() {
+  if (BG_SOUND.withMusic) return Music.pulse;
+  return bgStarted && !curEl.paused ? Math.exp(-((curEl.currentTime % 2.0) / 0.55)) : 0;
+}
+// iOS pauses media when the page is hidden or the phone locks; pick it back up when it returns
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && started && bgStarted && curEl.paused) curEl.play().catch(() => {});
+});
+
+// ---------- main loop ----------
+const fixed = new URLSearchParams(location.search).get("t");
+let t = 0, tRaw = 0, paused = false, last = performance.now();
+if (fixed !== null) { startEl.style.display = "none"; started = true; t = parseFloat(fixed) || 0; tRaw = t; paused = true; draw(t, false); if (growN > 0) ledgerEl.style.opacity = 1; window.__ready = true; }
+else {
+  addEventListener("keydown", e => { if (e.code === "Space") { paused = !paused; e.preventDefault(); } else if (e.key === "r" || e.key === "R") t = 0; });
+  // first touch: music starts and the tree begins to build (click/touchend are what iOS accepts for starting audio)
+  function begin() {
+    if (started) return;
+    started = true; t = 0; tRaw = 0; last = performance.now();
+    startBg();
+    try { askMotion(); } catch (e) {}                                  // iPhone asks here, inside her tap
+    if (BG_SOUND.withMusic) Music.start();
+    startEl.classList.add("fade"); setTimeout(() => { startEl.style.display = "none"; }, 1300);
+    musEl.classList.add("on");
+    setTimeout(() => { if (growN > 0) ledgerEl.style.opacity = 1; }, 2400);
+  }
+  startEl.addEventListener("click", begin); startEl.addEventListener("touchend", begin);
+  addEventListener("pointerdown", e => {
+    if (!started) return;
+    if (e.target && e.target.closest && e.target.closest("#mus, #muslist")) return;   // the music control is not a tap on the scene
+    const onBox = !!(e.target && e.target.closest && e.target.closest("#box"));
+    if (onBox) { boxTap(); return; }           // touching the box: shake and say not yet (before midnight)
+    lastTouch = performance.now();                             // any touch at all stops the breathing at once
+    if (starHit(e.clientX, e.clientY)) { starTap(); return; }   // touching the star: it runs
+    dropHeart(e.clientX, e.clientY);           // an empty tap answers with one small heart, and nothing stops
+  });
+  (function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!paused && started) { tRaw += dt; t = Math.max(0, tRaw - OPEN_DELAY); }
+    draw(t, paused);
+    requestAnimationFrame(loop);
+  })(last);
+}
+addEventListener("resize", () => { if (fixed !== null) draw(t, false); });
+</script>
+</body>
+</html>
