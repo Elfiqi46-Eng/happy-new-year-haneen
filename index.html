@@ -221,13 +221,23 @@ const CR = Float32Array.from(P.r), CG = Float32Array.from(P.g), CB = Float32Arra
 // ---------- starfield ----------
 const stars = [];
 { const r = rng32(3); for (let i = 0; i < 330; i++) stars.push({ u: r(), v: r(), ph: r() * TAU, big: r() < 0.35 }); }
-// ---------- a sky that grows: one star for every day since 23 Nov 2025 ----------
+// ---------- a sky that grows: one new star each day she opens the page, never two on the same day ----------
 const GROW_MAX = 1000;                                   // the sky can hold the whole count
-const STAR_START = Date.UTC(2025, 10, 23);               // day one: 23 November 2025, her clock
-let growN = 0;
+const GROW_KEY = "haneen-stars";                         // { n, last } on her own device, her own clock
+const dayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+let growN = 1;
 {
-  const d = new Date(), today = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-  growN = Math.max(0, Math.min(GROW_MAX, Math.floor((today - STAR_START) / 86400000) + 1));
+  const today = dayKey(new Date());
+  let n = 0, last = "";
+  try {
+    const raw = localStorage.getItem(GROW_KEY);
+    if (raw) { const o = JSON.parse(raw) || {}; n = Math.max(0, Math.min(GROW_MAX, parseInt(o.n, 10) || 0)); last = String(o.last || ""); }
+  } catch (e) {}
+  if (last !== today) {                                   // first visit of her day: one more star, then nothing more today
+    n = Math.min(GROW_MAX, n + 1);
+    try { localStorage.setItem(GROW_KEY, JSON.stringify({ n: n, last: today })); } catch (e) {}
+  }
+  growN = Math.max(1, Math.min(GROW_MAX, n));
 }
 // ---------- the star ledger: the count she can read is exactly the number of stars the sky draws, cap included ----------
 const AR_DIGITS = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
